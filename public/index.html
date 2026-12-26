@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confidential Agent Payer — Fairblock Stabletrust (testnet)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 42rem; padding: 0 1rem; line-height: 1.5; }
+  .card { border: 1px solid #ccc; border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0; }
+  label { display: block; margin: .6rem 0 .2rem; font-size: .9rem; }
+  input { width: 100%; padding: .5rem; box-sizing: border-box; }
+  button { margin-top: .8rem; padding: .55rem 1.1rem; cursor: pointer; }
+  pre { background: #111; color: #eee; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: .82rem; }
+  .note { color: #555; font-size: .92rem; }
+</style>
+</head>
+<body>
+<h1>Confidential Agent Payer</h1>
+<p>An agent that pays stablecoins confidentially via Fairblock Stabletrust.
+<strong>Testnet only</strong> — mainnet is parked.</p>
+<p class="note">Privacy model, honestly: payment <strong>amounts and balances are encrypted</strong>,
+but <strong>wallet addresses stay visible onchain</strong>. This is confidentiality, not anonymity.
+The agent's key lives on the server only — it is never sent from this page.
+Minimum payment 0.01, two decimal places. The recipient must have a confidential account first.</p>
+
+<div class="card">
+  <h2>Service health</h2>
+  <button id="healthBtn">Check /health</button>
+  <pre id="healthOut">not checked yet</pre>
+</div>
+
+<div class="card">
+  <h2>Pay confidentially</h2>
+  <label>API auth token (operator only)
+    <input id="token" type="password" autocomplete="off" placeholder="Bearer token from server env">
+  </label>
+  <label>Recipient address
+    <input id="recipient" placeholder="0x… (must have a confidential account)">
+  </label>
+  <label>Amount (test USDC, min 0.01)
+    <input id="amount" value="0.01">
+  </label>
+  <button id="payBtn">Pay</button>
+  <pre id="payOut">no payment yet</pre>
+</div>
+
+<p class="note">Built by Joshua.</p>
+
+<script>
+const show = (id, data) => document.getElementById(id).textContent =
+  typeof data === "string" ? data : JSON.stringify(data, null, 2);
+
+document.getElementById("healthBtn").onclick = async () => {
+  show("healthOut", "checking…");
+  try { show("healthOut", await (await fetch("/health")).json()); }
+  catch (e) { show("healthOut", String(e)); }
+};
+
+document.getElementById("payBtn").onclick = async () => {
+  show("payOut", "paying…");
+  try {
+    const res = await fetch("/pay", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "authorization": "Bearer " + document.getElementById("token").value,
+      },
+      body: JSON.stringify({
+        recipient: document.getElementById("recipient").value.trim(),
+        amount: document.getElementById("amount").value.trim(),
+        idempotencyKey: crypto.randomUUID(),
+      }),
+    });
+    show("payOut", await res.json());
+  } catch (e) { show("payOut", String(e)); }
+};
+</script>
+</body>
+</html>
